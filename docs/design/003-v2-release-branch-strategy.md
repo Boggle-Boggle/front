@@ -4,17 +4,17 @@
 
 ### 웹 (`front`)
 
-| 브랜치 | 역할 | 배포 |
-| --- | --- | --- |
-| `main` | v1 운영 유지 | 기존 v1 도메인 |
-| `staging` | v2 개발 및 검증 | `https://stg.bbaegok.com` |
-| `production` | v2 운영 | `https://bbaegok.com` |
-| `hotfix/*` | v2 운영 긴급 수정 | 배포 없음 |
+| 브랜치 | 역할 | 프런트 주소 | API 주소 |
+| --- | --- | --- | --- |
+| `legacy` | v1 코드 보존 및 업데이트 안내 | 기존 v1 도메인 | — |
+| `staging` | v2 개발 및 검증 | `https://stg.bbaegok.com` | `https://stg.api.bbaegok.com` |
+| `production` | v2 운영 | `https://bbaegok.com` | `https://api.bbaegok.com` |
+| `hotfix/*` | v2 운영 긴급 수정 | 배포 없음 | — |
 
 - 기능 브랜치는 `staging`에서 분기하고 `staging`으로 머지한다.
 - `production`에는 직접 푸시하지 않는다. 정식 출시는 `staging → production`, 긴급 수정은 `hotfix/* → production` PR을 사용한다.
 - `production` PR은 Production CI의 린트, 빌드, 버전 검사를 통과해야 한다.
-- v1 지원이 끝날 때까지 `main`에는 v2를 머지하지 않는다.
+- `legacy`는 v1 보존용으로 유지하고 v2 변경은 `staging`과 `production`에서 관리한다.
 
 #### 웹 핫픽스
 
@@ -32,10 +32,16 @@
 | `main` | v2 개발 및 테스트 |
 | `production` | 스토어 제출 및 배포 |
 
-앱 기능 브랜치는 `main`에서 분기하고 `main`으로 머지한다. 출시는 `main → production` PR로 진행한다. 앱이 여는 URL은 브랜치가 아니라 `APP_ENV`로 결정한다.
+앱 기능 브랜치는 `main`에서 분기하고 `main`으로 머지한다. 출시는 `main → production` PR로 진행한다. 앱의 웹뷰 주소는 `APP_ENV`로 결정하고, EAS 빌드는 프로필별로 이 값을 설정한다.
 
-- 개발 실행: `https://stg.bbaegok.com`
-- EAS production 빌드: `https://bbaegok.com`
+| 용도 | 앱 브랜치 | EAS 프로필 | `APP_ENV` | 웹뷰 주소 | 배포 대상 |
+| --- | --- | --- | --- | --- | --- |
+| 로컬 개발 | `main` | — | `develop` (기본값) | `https://stg.bbaegok.com` | 개발 기기 |
+| iOS 스테이징 검증 | `main` | `testflight` | `develop` | `https://stg.bbaegok.com` | 스테이징 앱의 TestFlight (`stg.bbaegok.app`) |
+| iOS 운영 | `production` | `production` | `production` | `https://bbaegok.com` | 운영 앱의 TestFlight 또는 App Store (`com.bbaegok.app`) |
+| Android 운영 | `production` | `production` | `production` | `https://bbaegok.com` | Google Play 운영 앱 (`bbaegok.app`) |
+
+스테이징 TestFlight 프로필과 별도 iOS 번들 ID는 앱 `main`에 설정되어 있다. Android에는 별도 스테이징 Play 제출 프로필이 없고, 개발·운영 환경이 같은 패키지명 `bbaegok.app`을 사용한다.
 
 ## 배포 전략
 
@@ -76,12 +82,12 @@ GitHub Release 본문에는 주요 변경 사항, 웹 배포 커밋, 앱 출시 
 - 기존 앱 사용자를 위해 v1 웹과 API를 종료일까지 유지한다.
 - v1 웹에는 지원 종료일과 앱 업데이트 안내를 제공한다.
 - 종료 후 마지막 v1 운영 커밋을 태그로 보존하고 기존 배포 연결을 해제한다.
-- 이후 `main`의 역할은 v1 종료 시점에 다시 정한다.
 
 ## 출시 전 확인 사항
 
 - [ ] v2 웹 기능과 테스트를 마치고 첫 출시 범위를 확정한다.
 - [ ] 운영 환경의 API, 로그인, OAuth 콜백, 쿠키와 CORS를 확인한다.
-- [ ] iOS TestFlight와 Android 실제 기기에서 운영 URL과 주요 기능을 확인한다.
+- [ ] iOS 스테이징 TestFlight 빌드에서 스테이징 웹·API 연결과 주요 기능을 확인한다.
+- [ ] iOS 운영 빌드(TestFlight)와 Android 운영 빌드를 실제 기기에서 실행해 운영 웹·API 연결과 주요 기능을 확인한다.
 - [ ] 브리지 계약과 브리지 미연결 시 동작을 확정한다.
 - [ ] v1 종료일과 업데이트 안내 방식을 확정한다.
