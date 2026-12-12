@@ -1,5 +1,7 @@
 import { RefObject } from 'react';
 
+const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=bbaegok.app&pcampaignid=web_share';
+
 type AndroidUpdateModalProps = {
   dialogRef: RefObject<HTMLElement>;
 };
@@ -17,17 +19,21 @@ const AndroidUpdateModal = (props: AndroidUpdateModalProps) => {
       tabIndex={-1}
       className="w-full max-w-[26rem] rounded-2xl bg-white px-6 py-8 text-center shadow-xl outline-none"
     >
-      <span className="rounded-full bg-main px-3 py-1 text-sm font-semibold text-text">서비스 업데이트 안내</span>
+      <span className="rounded-full bg-main px-3 py-1 text-sm font-semibold text-text">필수 업데이트</span>
       <h1 id="android-update-title" className="mt-5 text-xl font-bold">
-        새로운 빼곡을 준비하고 있어요
+        새로운 빼곡으로 업데이트해 주세요
       </h1>
       <p id="android-update-description" className="mt-4 text-sm leading-6 text-sub">
-        현재 서비스 업데이트를 진행 중이에요.
+        빼곡이 새로운 버전으로 업데이트되었어요.
         <br />
-        11월 2일(월)부터 다시 이용하실 수 있어요.
-        <br />
-        조금만 기다려 주세요.
+        앱을 최신 버전으로 업데이트해 주세요.
       </p>
+      <a
+        href={GOOGLE_PLAY_URL}
+        className="mt-8 flex h-12 items-center justify-center rounded-lg bg-text font-semibold text-white"
+      >
+        Google Play 바로가기
+      </a>
     </section>
   );
 };
