@@ -14,6 +14,7 @@ export type ReadingLogSort =
   | 'CREATED_AT_ASC';
 
 export interface GetReadingLogsParams extends PaginationParams {
+  q?: string;
   sort: ReadingLogSort;
   status: ReadingLogStatus;
   bookshelfId?: number;
@@ -42,9 +43,10 @@ interface ReadingLogListResponse {
   hideAdultContent: boolean;
 }
 
-export const getLibraryReadingLogs = async (params: GetReadingLogsParams) => {
+export const getLibraryReadingLogs = async (params: GetReadingLogsParams, signal?: AbortSignal) => {
   const response = await api.get<PaginatedResponse<ReadingLogListResponse>>('/v2/reading-logs', {
     params,
+    signal,
   });
 
   return response.data;

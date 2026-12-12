@@ -52,16 +52,21 @@ const getLibraryBooks = async (
   page: number,
   sortType: ReadingLogSort,
   readingFilter: ReadingLogStatus,
-  size = 15,
-  bookshelfId?: number,
+  bookshelfId: number | undefined,
+  searchKeyword: string,
+  signal: AbortSignal,
 ): Promise<PaginatedResponse<{ items: MyBook[] }>> => {
-  const response = await getLibraryReadingLogs({
-    page,
-    size,
-    sort: sortType,
-    status: readingFilter,
-    bookshelfId,
-  });
+  const response = await getLibraryReadingLogs(
+    {
+      page,
+      size: 15,
+      sort: sortType,
+      status: readingFilter,
+      bookshelfId,
+      q: searchKeyword || undefined,
+    },
+    signal,
+  );
 
   return {
     ...response,
@@ -74,12 +79,14 @@ const getLibraryBooks = async (
 export const useLibraryQuery = (
   sortType: ReadingLogSort,
   readingFilter: ReadingLogStatus,
-  bookshelfId?: number,
+  bookshelfId: number | undefined,
+  searchKeyword: string,
   enabled = true,
 ) => {
   const queryResult = useInfiniteQuery({
-    queryKey: ['reading-logs', 'library', sortType, readingFilter, bookshelfId],
-    queryFn: ({ pageParam }) => getLibraryBooks(pageParam, sortType, readingFilter, 15, bookshelfId),
+    queryKey: ['reading-logs', 'library', sortType, readingFilter, bookshelfId, searchKeyword],
+    queryFn: ({ pageParam, signal }) =>
+      getLibraryBooks(pageParam, sortType, readingFilter, bookshelfId, searchKeyword, signal),
     getNextPageParam: (lastPage) => {
       if (lastPage.meta.page.page < Math.ceil(lastPage.meta.page.total / lastPage.meta.page.size)) {
         return lastPage.meta.page.page + 1;

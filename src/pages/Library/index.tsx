@@ -8,7 +8,7 @@ import Highlight from 'components/Highlight';
 import { Searchbar } from 'components/Searchbar';
 import { IconLayoutGrid, IconLayoutList, IconSearch } from 'components/icons';
 
-import { useHangulSearch } from 'hooks/useHangulSearch';
+import { useDebouncedValue } from 'hooks/useDebouncedValue';
 import { useScrollRestoration } from 'hooks/useScrollRestoration';
 
 import type { ReadingLogStatus } from 'types';
@@ -45,6 +45,7 @@ const MSG_MYBOOKS_FILTER_DONE = '다 읽은 책';
 const MSG_MYBOOKS_FILTER_READING = '읽고 있는 책';
 const MSG_MYBOOKS_FILTER_STOPPED = '중단한 책';
 const MSG_MYBOOKS_SEARCH_PLACEHOLDER = '서재 안 도서 검색';
+const READING_SEARCH_DEBOUNCE_MS = 300;
 
 const LAYER_ID_MYBOOKS_FILTER = 'mybooks-filter-sidebar';
 const LAYER_ID_MYBOOKS_SORT = 'mybooks-sort-bottom-sheet';
@@ -108,13 +109,24 @@ const Library = () => {
   }, [bookshelfId]);
 
   const { push, pop } = useLayerStore();
+  const trimmedSearchKeyword = searchKeyword.trim();
+  const debouncedSearchKeyword = useDebouncedValue(trimmedSearchKeyword, READING_SEARCH_DEBOUNCE_MS);
+  const readingSearchKeyword = trimmedSearchKeyword ? debouncedSearchKeyword : '';
+  const isReadingSearchPending = trimmedSearchKeyword !== readingSearchKeyword;
+
   const {
     data: readingData,
     observerTarget: readingObserverTarget,
     isLoading: isReadingLoading,
     hasNextPage: hasNextReadingPage,
     isFetchingNextPage: isFetchingNextReadingPage,
-  } = useLibraryQuery(readingSort, readingFilter, bookshelfId, activeTab === 'reading');
+  } = useLibraryQuery(
+    readingSort,
+    readingFilter,
+    bookshelfId,
+    readingSearchKeyword,
+    activeTab === 'reading' && !isReadingSearchPending,
+  );
 
   const { data: readingLogSummary, isLoading: isReadingLogSummaryLoading } = useReadingLogSummaryQuery();
   const {
@@ -134,16 +146,14 @@ const Library = () => {
   }, [wishlistData]);
 
   const readingScrollRef = useScrollRestoration<HTMLDivElement>({
-    isReady: activeTab === 'reading' && !isReadingLoading,
+    customKey: readingSearchKeyword ? `library_reading_scroll_top_${readingSearchKeyword}` : undefined,
+    isReady: activeTab === 'reading' && !isReadingLoading && !isReadingSearchPending,
   });
 
   const wishlistScrollRef = useScrollRestoration<HTMLDivElement>({
     customKey: `library_wishlist_scroll_top_${searchKeyword.trim()}`,
     isReady: activeTab === 'wishlist' && wishlistBooks.length > 0,
   });
-
-  // 검색 키워드에 따른 한글 필터링 (초성 및 자모분리 지원 커스텀 훅 적용)
-  const filteredReadingBooks = useHangulSearch(readingBooks, searchKeyword, (book) => book.title);
 
   const statusCountByType: Partial<Record<ReadingLogStatus, number>> = {
     ALL: readingLogSummary?.total,
@@ -301,15 +311,15 @@ const Library = () => {
 
       {activeTab === 'reading' && (
         <ReadingSection
-          books={filteredReadingBooks}
-          totalCount={searchKeyword.trim() ? filteredReadingBooks.length : totalCount}
+          books={readingBooks}
+          totalCount={totalCount}
           filterLabel={filterLabel}
           sortLabel={sortLabelByType[readingSort] ?? MSG_MYBOOKS_SORT_READ_LATEST}
           viewMode={viewType}
-          isLoading={isReadingLoading}
+          isLoading={isReadingLoading || isReadingSearchPending}
           hasNextPage={hasNextReadingPage}
           isFetchingNextPage={isFetchingNextReadingPage}
-          observerTarget={searchKeyword.trim() ? { current: null } : readingObserverTarget}
+          observerTarget={readingObserverTarget}
           scrollContainerRef={readingScrollRef}
           onOpenFilterLayer={handleOpenFilterLayer}
           onOpenSortLayer={handleOpenSortLayer}
